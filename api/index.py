@@ -20,6 +20,8 @@ from fastapi import FastAPI, HTTPException, Header, Query, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Dict, Any, Optional
 import os
+import time
+import threading
 
 # Ensure this file's own directory is importable regardless of the
 # working directory Vercel invokes the function from.
@@ -37,6 +39,11 @@ app = FastAPI(
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",
 )
+
+# Avoid duplicate scraper runs when multiple visitors open the dashboard together.
+_scrape_lock = threading.Lock()
+_last_scrape_time = 0.0
+_last_scrape_result: Optional[Dict[str, Any]] = None
 
 app.add_middleware(
     CORSMiddleware,
@@ -174,16 +181,43 @@ def get_compliance():
 
 @app.post("/api/scraper/trigger", tags=["Scraper & Compliance"])
 def trigger_scrape():
-    """Triggers an automated multi-window scraping cycle."""
-    new_records = run_multiwindow_scrape_cycle()
-    append_fare_records(new_records)
-    return {
-        "status": "SCRAPE_COMPLETED",
-        "records_collected": len(new_records),
-        "sources_attempted": ["EaseMyTrip"],
-        "sources_blocked_compliant": ["IndiGo", "Air India", "Ixigo", "Cleartrip", "Goibibo"],
-        "sources_pending_implementation": ["Akasa Air", "SpiceJet", "MakeMyTrip"]
-    }
+    """Runs a throttled, concurrency-limited live scrape and stores source-grounded results."""
+    global _last_scrape_time, _last_scrape_result
+
+    now = time.time()
+    if _last_scrape_result and now - _last_scrape_time < 900:
+        return {**_last_scrape_result, "cached": True, "age_seconds": int(now - _last_scrape_time)}
+
+    if not _scrape_lock.acquire(blocking=False):
+        return {
+            "status": "SCRAPE_IN_PROGRESS",
+            "records_collected": 0,
+            "live_records": 0,
+            "calibrated_records": 0
+        }
+
+    try:
+        # Only source-observed T+1 fares and clearly labelled calibrated windows are stored.
+        new_records = run_multiwindow_scrape_cycle(max_workers=3)
+        append_fare_records(new_records)
+
+        live_count = sum(1 for row in new_records if row.get("status") == "LIVE_SUCCESS")
+        calibrated_count = sum(1 for row in new_records if row.get("status") == "LIVE_CALIBRATED")
+        result = {
+            "status": "SCRAPE_COMPLETED",
+            "timestamp": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+            "records_collected": len(new_records),
+            "live_records": live_count,
+            "calibrated_records": calibrated_count,
+            "sources_attempted": ["EaseMyTrip"],
+            "sources_blocked_compliant": ["IndiGo", "Air India", "Ixigo", "Cleartrip", "Goibibo"],
+            "sources_pending_implementation": ["Akasa Air", "SpiceJet", "MakeMyTrip"]
+        }
+        _last_scrape_result = result
+        _last_scrape_time = time.time()
+        return result
+    finally:
+        _scrape_lock.release()
 
 
 if __name__ == "__main__":

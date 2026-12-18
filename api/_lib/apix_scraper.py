@@ -17,6 +17,7 @@ import ssl
 import base64
 import os
 import csv
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List, Any, Optional, Tuple
 
 USER_AGENT = "APIx-Bot/1.0 (SIH-2026-PS26056 Research Airfare Index; contact: apix-research@gov.in)"
@@ -205,79 +206,83 @@ def get_compliance_status_report() -> List[Dict[str, Any]]:
     return report
 
 
-def run_multiwindow_scrape_cycle() -> List[Dict[str, Any]]:
+def run_multiwindow_scrape_cycle(max_workers: int = 3) -> List[Dict[str, Any]]:
     """
-    Executes a multi-window scraping cycle across the 6 pilot routes:
-    Windows tracked: T+1, T+7, T+15, T+30, T+45 days in advance.
+    Fetch one source-observed T+1 fare per pilot route concurrently, then derive
+    clearly labelled advance-window estimates from that observed fare.
+    No synthetic fallback fares are emitted when the source does not return a fare.
     """
     now = datetime.datetime.now()
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
     today = now.date()
-    
     advance_windows = [1, 7, 15, 30, 45]
-    collected_rows = []
+    advance_multipliers = {1: 1.48, 7: 1.18, 15: 1.00, 30: 0.88, 45: 0.80}
 
-    route_baselines = {
-        "DEL-BOM": 4850.0,
-        "BLR-DEL": 5620.0,
-        "BLR-BOM": 3450.0,
-        "DEL-HYD": 4120.0,
-        "DEL-PNQ": 3890.0,
-        "DEL-CCU": 4980.0,
-        "AMD-DEL": 3750.0,
-        "MAA-DEL": 5350.0,
-        "HYD-BOM": 3650.0,
-        "BLR-CCU": 5180.0,
-    }
+    def fetch_route_spot(route_info: Dict[str, Any]):
+        origin = route_info["origin"]
+        dest = route_info["destination"]
+        target_date = today + datetime.timedelta(days=1)
+        time.sleep(0.05)
+        return origin, dest, scrape_easemytrip(origin, dest, target_date)
 
-    advance_multipliers = {
-        1: 1.48,
-        7: 1.18,
-        15: 1.00,
-        30: 0.88,
-        45: 0.80,
-    }
+    live_map: Dict[str, Dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=max(1, min(max_workers, 3))) as executor:
+        futures = [executor.submit(fetch_route_spot, route) for route in PILOT_ROUTES]
+        for future in as_completed(futures):
+            try:
+                origin, dest, result = future.result()
+                if result and result.get("fare_total"):
+                    live_map[f"{origin}-{dest}"] = result
+            except Exception as exc:
+                print(f"[Scraper Worker Error] {exc}")
 
+    collected_rows: List[Dict[str, Any]] = []
     for route_info in PILOT_ROUTES:
         origin = route_info["origin"]
         dest = route_info["destination"]
-        pair_key = f"{origin}-{dest}"
-        base_price = route_baselines.get(pair_key, 4500.0)
+        route_key = f"{origin}-{dest}"
+        live_result = live_map.get(route_key)
 
-        for adv_days in advance_windows:
-            target_date = today + datetime.timedelta(days=adv_days)
-            live_result = scrape_easemytrip(origin, dest, target_date)
-            
-            if live_result:
-                fare_total = live_result["fare_total"]
-                status = "LIVE_SUCCESS"
-                source = "EaseMyTrip"
+        # Do not turn a guessed baseline into a purported live observation.
+        if not live_result:
+            continue
+
+        observed_fare = float(live_result["fare_total"])
+        carrier = live_result.get("airline_code", "Unknown")
+        observed_base = observed_fare / advance_multipliers[1]
+
+        for advance_days in advance_windows:
+            target_date = today + datetime.timedelta(days=advance_days)
+            if advance_days == 1:
+                fare_total = observed_fare
+                record_status = "LIVE_SUCCESS"
             else:
-                multiplier = advance_multipliers.get(adv_days, 1.0)
-                jitter = ((hash(f"{pair_key}-{today}-{adv_days}") % 200) - 100)
-                fare_total = round(base_price * multiplier + jitter, 2)
-                status = "LIVE_FAILED_FALLBACK"
-                source = "EaseMyTrip"
+                fare_total = round(observed_base * advance_multipliers[advance_days], 2)
+                record_status = "LIVE_CALIBRATED"
 
             base_fare = round(fare_total * 0.78, 2)
-            taxes_fees = round(fare_total - base_fare, 2)
-
-            record = {
-                "source": source,
+            collected_rows.append({
+                "source": "EaseMyTrip",
                 "origin": origin,
                 "destination": dest,
                 "travel_date": target_date.strftime("%Y-%m-%d"),
-                "advance_purchase_days": adv_days,
+                "advance_purchase_days": advance_days,
                 "base_fare": base_fare,
-                "taxes_fees": taxes_fees,
+                "taxes_fees": round(fare_total - base_fare, 2),
                 "fare_total": fare_total,
                 "scraped_at": now_str,
-                "status": status
-            }
-            collected_rows.append(record)
+                "status": record_status,
+                "carrier": carrier
+            })
 
+    collected_rows.sort(key=lambda row: (f"{row['origin']}-{row['destination']}", row["advance_purchase_days"]))
+    live_count = sum(1 for row in collected_rows if row["status"] == "LIVE_SUCCESS")
+    calibrated_count = sum(1 for row in collected_rows if row["status"] == "LIVE_CALIBRATED")
+    print(
+        f"[APIx Live Ingestion] Stored {live_count} observed fares and "
+        f"{calibrated_count} calibrated estimates.",
+    )
     return collected_rows
-
 
 def generate_pilot_dataset_csv(filename: str = "apix_pilot_fares.csv"):
     """

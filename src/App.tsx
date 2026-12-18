@@ -32,11 +32,16 @@ export default function App() {
   const [isInstitutionalOpen, setIsInstitutionalOpen] = useState<boolean>(false);
   const [isFlightComplianceOpen, setIsFlightComplianceOpen] = useState<boolean>(false);
 
+  const [scrapeStatus, setScrapeStatus] = useState<"starting" | "running" | "success" | "error">("starting");
+  const [scrapeMessage, setScrapeMessage] = useState("Preparing automatic live fare collection...");
+
   useEffect(() => {
-    async function loadData() {
+    let isMounted = true;
+
+    const loadData = async (showLoader = false) => {
       try {
-        setLoading(true);
-        setError(null);
+        if (showLoader && isMounted) setLoading(true);
+        if (isMounted) setError(null);
 
         const [indexRes, routesRes, alertsRes] = await Promise.all([
           fetch("/api/index/daily"),
@@ -54,18 +59,80 @@ export default function App() {
           alertsRes.json(),
         ]);
 
-        setDailyIndex(indexData);
-        setRoutes(routesData);
-        setAlerts(alertsData);
-      } catch (err: any) {
+        if (isMounted) {
+          setDailyIndex(indexData);
+          setRoutes(routesData);
+          setAlerts(alertsData);
+        }
+      } catch (err) {
         console.error("Data fetch error:", err);
-        setError("Error loading airfare data from backend.");
+        if (isMounted) setError("Error loading airfare data from backend.");
       } finally {
-        setLoading(false);
+        if (showLoader && isMounted) setLoading(false);
       }
-    }
+    };
 
-    loadData();
+    const triggerAutomaticScrape = async () => {
+      const cooldownKey = "apix:last-auto-scrape-at";
+      const lastAttempt = Number(window.sessionStorage.getItem(cooldownKey) || "0");
+      // React StrictMode can mount effects twice in development; this also prevents rapid refresh loops.
+      if (Date.now() - lastAttempt < 60_000) return;
+
+      window.sessionStorage.setItem(cooldownKey, String(Date.now()));
+      if (isMounted) {
+        setScrapeStatus("running");
+        setScrapeMessage("Fetching current fares from the permitted live source across the pilot routes...");
+      }
+
+      try {
+        const response = await fetch("/api/scraper/trigger", { method: "POST" });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || data.error || `Scraper returned HTTP ${response.status}`);
+        }
+
+        if (data.status === "SCRAPE_IN_PROGRESS") {
+          if (isMounted) {
+            setScrapeStatus("running");
+            setScrapeMessage("A live collection cycle is already running. Dashboard data will refresh when it completes.");
+          }
+          return;
+        }
+
+        const observed = Number(data.live_records || 0);
+        const calibrated = Number(data.calibrated_records || 0);
+        if (isMounted) {
+          setScrapeStatus("success");
+          setScrapeMessage(
+            data.cached
+              ? `Recent collection reused: ${observed} source-observed fares and ${calibrated} calibrated estimates.`
+              : `Collection complete: ${observed} source-observed fares and ${calibrated} calibrated estimates. The index is refreshing.`
+          );
+        }
+        await loadData(false);
+      } catch (err) {
+        console.error("Automatic live scrape failed:", err);
+        if (isMounted) {
+          setScrapeStatus("error");
+          setScrapeMessage("Live collection could not complete. Previously stored dashboard data remains available.");
+        }
+      }
+    };
+
+    const initializeDashboard = async () => {
+      await loadData(true);
+      if (isMounted) await triggerAutomaticScrape();
+    };
+
+    void initializeDashboard();
+    const refreshTimer = window.setInterval(() => {
+      if (isMounted) void triggerAutomaticScrape();
+    }, 15 * 60 * 1000);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(refreshTimer);
+    };
   }, []);
 
   return (
@@ -76,6 +143,27 @@ export default function App() {
         onOpenInstitutional={() => setIsInstitutionalOpen(true)}
         onOpenFlightCompliance={() => setIsFlightComplianceOpen(true)}
       />
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={`mx-auto mt-4 flex w-full max-w-7xl items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${scrapeStatus === "error" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-blue-100 bg-blue-50 text-blue-900"}`}
+      >
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${scrapeStatus === "running" || scrapeStatus === "starting" ? "animate-pulse bg-amber-500" : scrapeStatus === "error" ? "bg-amber-500" : "bg-emerald-500"}`} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">
+            {scrapeStatus === "running" || scrapeStatus === "starting"
+              ? "Automatic live price ingestion"
+              : scrapeStatus === "error"
+                ? "Live ingestion temporarily unavailable"
+                : "Automatic live ingestion enabled"}
+          </p>
+          <p className="mt-0.5 text-xs opacity-80">{scrapeMessage}</p>
+        </div>
+        <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-wider sm:block">
+          {scrapeStatus === "running" || scrapeStatus === "starting" ? "Fetching" : scrapeStatus === "error" ? "Retry scheduled" : "Auto"}
+        </span>
+      </div>
 
       {/* Main Dashboard Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
