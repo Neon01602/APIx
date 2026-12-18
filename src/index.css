@@ -1,1 +1,196 @@
 @import "tailwindcss";
+
+/* APIx visual system — presentation only; no application behavior is changed. */
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #f4f7fb;
+  color: #152238;
+  --apix-ink: #152238;
+  --apix-muted: #64748b;
+  --apix-blue: #2563eb;
+  --apix-border: #e4eaf2;
+  --apix-surface: rgba(255, 255, 255, 0.94);
+  --apix-shadow: 0 10px 30px rgba(15, 35, 65, 0.055), 0 1px 2px rgba(15, 35, 65, 0.035);
+}
+
+html { min-width: 320px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(37, 99, 235, 0.075), transparent 32rem),
+    radial-gradient(ellipse at 94% 10%, rgba(14, 165, 233, 0.055), transparent 28rem),
+    #f4f7fb;
+  color: var(--apix-ink);
+}
+button, a, select { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, select:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 2px;
+}
+::selection { background: rgba(37, 99, 235, 0.16); }
+
+/* Header */
+#apix-header {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(219, 228, 240, 0.9) !important;
+  box-shadow: 0 4px 18px rgba(15, 35, 65, 0.045) !important;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+#apix-header > div { min-height: 76px; }
+#navbar-left-logo img { filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.12)); }
+#navbar-left-logo span { letter-spacing: -0.045em; }
+#navbar-right-actions button, #navbar-right-actions a {
+  min-height: 36px;
+  border-radius: 10px;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+#navbar-right-actions button:hover, #navbar-right-actions a:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(15, 35, 65, 0.07);
+}
+
+/* Dashboard shell and live-ingestion status */
+main { padding-top: 1.75rem !important; padding-bottom: 3rem !important; }
+main > div[role="status"] {
+  border-radius: 14px !important;
+  box-shadow: var(--apix-shadow) !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-color: var(--apix-border) !important;
+}
+main > div[role="status"] p:first-child { color: #24364f; letter-spacing: -0.01em; }
+main > div[role="status"] p:last-child { line-height: 1.55; }
+
+/* View navigation */
+#view-tab-overview, #view-tab-airlines, #view-tab-heatmap, #view-tab-elasticity {
+  min-height: 40px;
+  border-radius: 10px !important;
+  transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+#view-tab-overview:hover, #view-tab-airlines:hover, #view-tab-heatmap:hover, #view-tab-elasticity:hover {
+  transform: translateY(-1px);
+}
+#view-tab-overview[class*="bg-white"], #view-tab-airlines[class*="bg-white"],
+#view-tab-heatmap[class*="bg-white"], #view-tab-elasticity[class*="bg-white"] {
+  box-shadow: 0 2px 8px rgba(15, 35, 65, 0.09) !important;
+}
+#open-flight-compliance-audit {
+  min-height: 38px;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.07);
+}
+
+/* Shared surfaces: overview, route cards, charts, matrices and panels */
+main section,
+main article,
+main [class*="rounded-xl"][class*="border"],
+main [class*="rounded-2xl"][class*="border"] {
+  border-color: var(--apix-border);
+}
+# index-overview-section { scroll-margin-top: 6rem; }
+#index-overview-section,
+main section.bg-white,
+main div.bg-white[class*="rounded"] {
+  background: var(--apix-surface);
+  box-shadow: var(--apix-shadow);
+  border-radius: 18px !important;
+}
+#index-overview-section { padding: clamp(1rem, 2.4vw, 1.75rem) !important; }
+#index-overview-section h2 { letter-spacing: -0.035em; }
+#current-index-callout {
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #f8fbff, #eef5ff) !important;
+  border-color: #dce8fa !important;
+}
+#current-index-callout > div:first-child > div:last-child {
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+#index-line-chart-container { min-height: 260px; }
+#index-series-filters select {
+  min-height: 38px;
+  border-radius: 9px;
+  border-color: #dce4ef;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+#index-series-filters select:hover { border-color: #a9bfdf; }
+#index-series-filters select:focus {
+  outline: none;
+  border-color: #6b9bea;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+#index-window-controls button,
+#index-series-filters button {
+  min-height: 34px;
+  border-radius: 9px !important;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+#index-window-controls button:not(:disabled):hover,
+#index-series-filters button:hover { transform: translateY(-1px); }
+
+/* Consistent controls without overriding semantic/status colors */
+main button:not([disabled]),
+[role="dialog"] button:not([disabled]) {
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: 150ms;
+}
+main button:disabled { cursor: not-allowed; }
+main input, main select, main textarea,
+[role="dialog"] input, [role="dialog"] select, [role="dialog"] textarea {
+  border-radius: 9px;
+}
+main input:focus, main select:focus, main textarea:focus,
+[role="dialog"] input:focus, [role="dialog"] select:focus, [role="dialog"] textarea:focus {
+  outline: none;
+  border-color: #79a5ed;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Tables and data-dense sections */
+main table { border-collapse: separate; border-spacing: 0; }
+main th { color: #52647d; font-weight: 700; letter-spacing: 0.035em; }
+main td, main th { border-color: #edf1f6; }
+main tbody tr { transition: background-color 130ms ease; }
+main tbody tr:hover { background-color: rgba(239, 246, 255, 0.65); }
+
+/* Dialogs */
+[role="dialog"] {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+[role="dialog"] > div {
+  border-color: #e3eaf3;
+  box-shadow: 0 24px 80px rgba(10, 25, 48, 0.22);
+}
+[role="dialog"] h2, [role="dialog"] h3 { letter-spacing: -0.025em; }
+
+/* Reduced motion and compact mobile layout */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (max-width: 640px) {
+  #apix-header > div { min-height: 66px; }
+  #navbar-left-logo img { height: 2.35rem; }
+  #navbar-right-actions { gap: 0.35rem; }
+  #navbar-right-actions button, #navbar-right-actions a {
+    min-height: 34px;
+    padding-inline: 0.55rem;
+  }
+  main { padding-top: 1rem !important; padding-inline: 0.75rem !important; }
+  #index-overview-section { padding: 1rem !important; }
+  #current-index-callout { align-self: stretch; justify-content: space-between; }
+  #index-line-chart-container { height: 250px; }
+}
