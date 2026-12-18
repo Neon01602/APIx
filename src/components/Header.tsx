@@ -1,4 +1,5 @@
 import React from "react";
+import apixLogo from "../assets/images/apix_logo.png";
 import { ShieldCheck, KeyRound, FileText, Compass } from "lucide-react";
 
 interface HeaderProps {
@@ -18,7 +19,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Left: APIx Official Logo (moved from right to left, text content removed) */}
         <div id="navbar-left-logo" className="flex items-center gap-3 py-1">
           <img
-            src="src/assets/images/apix_logo.png"
+            src={apixLogo}
             alt="APIx Logo"
             className="h-10 sm:h-11 w-auto object-contain select-none"
             referrerPolicy="no-referrer"

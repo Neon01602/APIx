@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -11,10 +11,17 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { TrendingUp, TrendingDown, Minus, Info, Tag, Calendar, Layers } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Info, Tag, Calendar, Layers, Filter, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import { IndexSeriesPoint } from "../types";
 
 type Frequency = "daily" | "weekly" | "monthly";
+type DriverFilter = "all" | "all_surges" | "weekends" | "holidays" | "festive" | "fuel" | "normalization";
+
+const MONTH_FILTERS = [
+  ["all", "All months"], ["01", "January"], ["02", "February"], ["03", "March"],
+  ["04", "April"], ["05", "May"], ["06", "June"], ["07", "July"], ["08", "August"],
+  ["09", "September"], ["10", "October"], ["11", "November"], ["12", "December"]
+];
 
 interface IndexOverviewProps {
   initialData?: IndexSeriesPoint[];
@@ -24,6 +31,10 @@ export const IndexOverview: React.FC<IndexOverviewProps> = ({ initialData = [] }
   const [frequency, setFrequency] = useState<Frequency>("daily");
   const [seriesData, setSeriesData] = useState<IndexSeriesPoint[]>(initialData);
   const [loadingFrequency, setLoadingFrequency] = useState<boolean>(false);
+  const [selectedYear, setSelectedYear] = useState<string>("all");
+  const [selectedMonth, setSelectedMonth] = useState<string>("all");
+  const [selectedDriver, setSelectedDriver] = useState<DriverFilter>("all");
+  const [windowStartIndex, setWindowStartIndex] = useState<number>(0);
 
   // Sync when initialData changes initially
   useEffect(() => {
@@ -63,13 +74,57 @@ export const IndexOverview: React.FC<IndexOverviewProps> = ({ initialData = [] }
     };
   }, [frequency]);
 
-  const data = seriesData;
+  const availableYears = useMemo(
+    () => Array.from(new Set(seriesData.map((point) => point.date.slice(0, 4)))).sort(),
+    [seriesData]
+  );
 
-  if (!data || data.length === 0) {
+  const filteredData = useMemo(() => {
+    return seriesData.filter((point) => {
+      const [year, month] = point.date.split("-");
+      if (selectedYear !== "all" && year !== selectedYear) return false;
+      if (selectedMonth !== "all" && month !== selectedMonth) return false;
+
+      const tag = (point.event_tag || "").toUpperCase();
+      if (selectedDriver === "all") return true;
+      if (selectedDriver === "all_surges") return Boolean(tag);
+      if (selectedDriver === "weekends") return tag.includes("WEEKEND");
+      if (selectedDriver === "holidays") return tag.includes("HOLIDAY");
+      if (selectedDriver === "festive") return tag.includes("FESTIVE");
+      if (selectedDriver === "fuel") return tag.includes("FUEL") || tag.includes("ATF");
+      if (selectedDriver === "normalization") return tag.includes("NORMALIZATION");
+      return true;
+    });
+  }, [seriesData, selectedYear, selectedMonth, selectedDriver]);
+
+  const maxWindowStart = Math.max(0, filteredData.length - 30);
+  const safeWindowStart = Math.min(windowStartIndex, maxWindowStart);
+  const data = filteredData.slice(safeWindowStart, safeWindowStart + 30);
+
+  if (!seriesData || seriesData.length === 0) {
     return (
       <div id="index-overview-loading" className="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
         Loading Index Data...
       </div>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <section id="index-overview-section" className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">No matching index observations</h2>
+            <p className="text-sm text-slate-500">Adjust the year, month, or market-driver filters to view another period.</p>
+          </div>
+          <button
+            onClick={() => { setSelectedYear("all"); setSelectedMonth("all"); setSelectedDriver("all"); setWindowStartIndex(0); }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Clear filters
+          </button>
+        </div>
+      </section>
     );
   }
 
@@ -169,6 +224,41 @@ export const IndexOverview: React.FC<IndexOverviewProps> = ({ initialData = [] }
               </button>
             </div>
           </div>
+
+          <div className="mt-4 flex flex-wrap items-end gap-2.5" id="index-series-filters">
+            <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              Year
+              <select value={selectedYear} onChange={(e) => { setSelectedYear(e.target.value); setWindowStartIndex(0); }} className="min-w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+                <option value="all">All years</option>
+                {availableYears.map((year) => <option key={year} value={year}>{year}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              Month
+              <select value={selectedMonth} onChange={(e) => { setSelectedMonth(e.target.value); setWindowStartIndex(0); }} className="min-w-32 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+                {MONTH_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              Market driver
+              <select value={selectedDriver} onChange={(e) => { setSelectedDriver(e.target.value as DriverFilter); setWindowStartIndex(0); }} className="min-w-44 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+                <option value="all">All market conditions</option>
+                <option value="all_surges">All surge events</option>
+                <option value="weekends">Weekend demand</option>
+                <option value="holidays">Holidays & long weekends</option>
+                <option value="festive">Festive periods</option>
+                <option value="fuel">ATF fuel revisions</option>
+                <option value="normalization">Post-surge normalization</option>
+              </select>
+            </label>
+            <button
+              onClick={() => { setSelectedYear("all"); setSelectedMonth("all"); setSelectedDriver("all"); setWindowStartIndex(0); }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              title="Reset all index filters"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset
+            </button>
+          </div>
         </div>
 
         {/* Right: Current Index Large Callout */}
@@ -201,6 +291,26 @@ export const IndexOverview: React.FC<IndexOverviewProps> = ({ initialData = [] }
               vs prev {frequency === "daily" ? "day" : frequency === "weekly" ? "week" : "month"}
             </span>
           </div>
+        </div>
+      </div>
+
+      <div className="mb-3 flex items-center justify-between gap-3 text-xs text-slate-500" id="index-window-controls">
+        <span>Showing {safeWindowStart + 1}–{Math.min(safeWindowStart + data.length, filteredData.length)} of {filteredData.length} matching observations</span>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setWindowStartIndex(Math.max(0, safeWindowStart - 30))}
+            disabled={safeWindowStart === 0}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" /> Previous
+          </button>
+          <button
+            onClick={() => setWindowStartIndex(Math.min(maxWindowStart, safeWindowStart + 30))}
+            disabled={safeWindowStart >= maxWindowStart}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next <ChevronRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
 
