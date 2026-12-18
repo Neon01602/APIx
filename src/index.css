@@ -1,268 +1,446 @@
 @import "tailwindcss";
 
-/* APIx visual system — presentation only; no application behavior is changed. */
+/*
+  APIx — Aviation Intelligence UI
+  Visual language: air-traffic operations, Indian air corridors, fare intelligence.
+  Presentation-only stylesheet. No application behavior or feature logic is changed.
+*/
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: #f4f7fb;
-  color: #152238;
-  --apix-ink: #152238;
-  --apix-muted: #64748b;
-  --apix-blue: #2563eb;
-  --apix-border: #e4eaf2;
-  --apix-surface: rgba(255, 255, 255, 0.94);
-  --apix-shadow: 0 10px 30px rgba(15, 35, 65, 0.055), 0 1px 2px rgba(15, 35, 65, 0.035);
+  --aviation-950: #07172b;
+  --aviation-900: #0b2340;
+  --aviation-800: #12385c;
+  --aviation-700: #15558a;
+  --aviation-600: #0876b9;
+  --aviation-500: #0797cf;
+  --aviation-400: #38b8e5;
+  --aviation-100: #e2f4fb;
+  --aviation-50: #f1faff;
+  --ink: #10243b;
+  --muted: #60758b;
+  --line: #dce7f0;
+  --surface: #ffffff;
+  --canvas: #eef4f8;
+  --shadow: 0 14px 36px rgba(10, 35, 61, .075), 0 2px 6px rgba(10, 35, 61, .035);
+  background: var(--canvas);
+  color: var(--ink);
 }
-
-html { min-width: 320px; scroll-behavior: smooth; }
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; background: var(--canvas); }
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  color: var(--ink);
   background:
-    radial-gradient(ellipse at 8% 0%, rgba(37, 99, 235, 0.075), transparent 32rem),
-    radial-gradient(ellipse at 94% 10%, rgba(14, 165, 233, 0.055), transparent 28rem),
-    #f4f7fb;
-  color: var(--apix-ink);
+    radial-gradient(ellipse at 12% 0%, rgba(56,184,229,.12), transparent 34rem),
+    radial-gradient(ellipse at 95% 22%, rgba(8,118,185,.07), transparent 30rem),
+    linear-gradient(180deg, #f5f9fc 0%, #edf3f7 100%);
+}
+#root > .min-h-screen {
+  background: transparent !important;
+  color: var(--ink);
 }
 button, a, select { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
-button:focus-visible, a:focus-visible, select:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.28);
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(7,151,207,.28);
   outline-offset: 2px;
 }
-::selection { background: rgba(37, 99, 235, 0.16); }
+::selection { background: rgba(7,151,207,.18); }
 
-/* Header */
+/* Global typography and shared surfaces */
+.text-slate-900 { color: var(--ink) !important; }
+.text-slate-800 { color: #1c3853 !important; }
+.text-slate-700 { color: #34516c !important; }
+.text-slate-600 { color: #4e6880 !important; }
+.text-slate-500 { color: var(--muted) !important; }
+.text-slate-400 { color: #8296a9 !important; }
+.border-slate-100 { border-color: #e8eff5 !important; }
+.border-slate-200 { border-color: var(--line) !important; }
+.bg-slate-50 { background-color: #f4f8fb !important; }
+.bg-slate-100 { background-color: #eaf1f6 !important; }
+.rounded-xl { border-radius: 16px; }
+.rounded-2xl { border-radius: 21px; }
+.shadow-xs, .shadow-2xs { box-shadow: 0 5px 18px rgba(10,35,61,.045); }
+main { padding-top: 1.65rem !important; padding-bottom: 3.5rem !important; }
+main section, main article { scroll-margin-top: 6rem; }
+
+/* Top navigation — midnight flight deck */
 #apix-header {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border-color: rgba(219, 228, 240, 0.9) !important;
-  box-shadow: 0 4px 18px rgba(15, 35, 65, 0.045) !important;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  color: #eaf6ff;
+  background:
+    linear-gradient(105deg, rgba(7,23,43,.99), rgba(11,42,71,.98) 58%, rgba(13,65,96,.98)) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(115,190,224,.22) !important;
+  box-shadow: 0 9px 28px rgba(5,22,40,.2) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
-#apix-header > div { min-height: 76px; }
-#navbar-left-logo img { filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.12)); }
-#navbar-left-logo span { letter-spacing: -0.045em; }
+#apix-header::after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #39bce8 18%, #0b86bd 58%, #e5a94c 100%);
+  opacity: .9;
+}
+#apix-header > div {
+  min-height: 76px;
+  height: auto;
+  padding-top: .35rem;
+  padding-bottom: .35rem;
+}
+#navbar-left-logo { gap: .75rem; }
+#navbar-left-logo img { filter: drop-shadow(0 3px 9px rgba(56,184,229,.25)); }
+#navbar-left-logo span { color: #f3faff !important; letter-spacing: -.055em; }
+#navbar-left-logo > div > span { color: #9dbbd0 !important; letter-spacing: .035em; }
+#navbar-right-actions { gap: .5rem; }
 #navbar-right-actions button, #navbar-right-actions a {
-  min-height: 36px;
+  min-height: 38px;
+  padding: .55rem .8rem;
   border-radius: 10px;
-  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  color: #d9edfa !important;
+  background: rgba(255,255,255,.075) !important;
+  border: 1px solid rgba(160,207,230,.2) !important;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
 #navbar-right-actions button:hover, #navbar-right-actions a:hover {
+  color: #fff !important;
+  background: rgba(56,184,229,.18) !important;
+  border-color: rgba(95,204,239,.55) !important;
   transform: translateY(-1px);
-  box-shadow: 0 5px 12px rgba(15, 35, 65, 0.07);
+  box-shadow: 0 5px 16px rgba(0,0,0,.14);
 }
+#navbar-right-actions svg { color: #65c9ed !important; }
+#flight-compliance-btn {
+  color: #d8fff1 !important;
+  background: rgba(16,185,129,.13) !important;
+  border-color: rgba(52,211,153,.35) !important;
+}
+#flight-compliance-btn svg { color: #6ee7b7 !important; }
 
-/* Dashboard shell and live-ingestion status */
-main { padding-top: 1.75rem !important; padding-bottom: 3rem !important; }
-.min-h-screen > div[role="status"] {
+/* Live fare ingestion status strip */
+#root > .min-h-screen > div[role="status"] {
+  width: min(calc(100% - 2rem), 1280px);
+  margin: 1rem auto 0 !important;
+  padding: .85rem 1.1rem !important;
+  border: 1px solid #cce5f2 !important;
   border-radius: 14px !important;
-  box-shadow: var(--apix-shadow) !important;
-  background: rgba(255, 255, 255, 0.86) !important;
-  border-color: var(--apix-border) !important;
+  color: #16466a !important;
+  background: linear-gradient(100deg, #e8f7fd, #f5fbff 65%, #fff9ed) !important;
+  box-shadow: 0 5px 18px rgba(11,72,111,.055) !important;
 }
-main > div[role="status"] p:first-child { color: #24364f; letter-spacing: -0.01em; }
-main > div[role="status"] p:last-child { line-height: 1.55; }
+#root > .min-h-screen > div[role="status"] p:first-child {
+  color: #123b5c !important;
+  font-size: 12px;
+  letter-spacing: .015em;
+}
+#root > .min-h-screen > div[role="status"] p:last-child {
+  color: #52738b !important;
+  line-height: 1.55;
+}
 
-/* View navigation */
+/* Main view switcher — flight-console segmented navigation */
+main > div.mb-6 {
+  padding: .65rem !important;
+  border: 1px solid #d7e4ee !important;
+  border-radius: 18px !important;
+  background: rgba(255,255,255,.9) !important;
+  box-shadow: var(--shadow) !important;
+}
+main > div.mb-6 > div:first-child {
+  padding: .3rem;
+  gap: .35rem;
+  border: 1px solid #e1eaf1;
+  border-radius: 13px;
+  background: #edf4f8 !important;
+}
 #view-tab-overview, #view-tab-airlines, #view-tab-heatmap, #view-tab-elasticity {
-  min-height: 40px;
+  min-height: 42px;
+  padding: .65rem .9rem;
   border-radius: 10px !important;
-  transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  color: #526d83 !important;
+  transition: all .18s ease;
 }
 #view-tab-overview:hover, #view-tab-airlines:hover, #view-tab-heatmap:hover, #view-tab-elasticity:hover {
-  transform: translateY(-1px);
+  color: var(--aviation-700) !important;
+  background: #e0f2fa !important;
 }
 #view-tab-overview[class*="bg-white"], #view-tab-airlines[class*="bg-white"],
 #view-tab-heatmap[class*="bg-white"], #view-tab-elasticity[class*="bg-white"] {
-  box-shadow: 0 2px 8px rgba(15, 35, 65, 0.09) !important;
+  color: #075b8c !important;
+  background: #fff !important;
+  box-shadow: 0 3px 10px rgba(9,53,83,.12), inset 0 0 0 1px #d8eaf4 !important;
+}
+#view-tab-overview svg, #view-tab-airlines svg, #view-tab-heatmap svg, #view-tab-elasticity svg {
+  color: #1689bd !important;
 }
 #open-flight-compliance-audit {
-  min-height: 38px;
+  min-height: 40px;
   border-radius: 10px !important;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.07);
+  box-shadow: 0 3px 10px rgba(16,185,129,.09);
 }
 
-/* Shared surfaces: overview, route cards, charts, matrices and panels */
-main section,
-main article,
+/* Aviation intelligence panels and cards */
+main section, main article,
 main [class*="rounded-xl"][class*="border"],
 main [class*="rounded-2xl"][class*="border"] {
-  border-color: var(--apix-border);
+  border-color: var(--line);
 }
-#index-overview-section { scroll-margin-top: 6rem; }
 #index-overview-section,
+#route-breakdown-section > div,
+#alerts-panel-section > div,
+main > div > div > div.bg-white,
 main section.bg-white,
 main div.bg-white[class*="rounded"] {
-  background: var(--apix-surface);
-  box-shadow: var(--apix-shadow);
-  border-radius: 18px !important;
+  border: 1px solid #dce7ef !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(250,253,255,.97)) !important;
+  box-shadow: var(--shadow) !important;
 }
-#index-overview-section { padding: clamp(1rem, 2.4vw, 1.75rem) !important; }
-#index-overview-section h2 { letter-spacing: -0.035em; }
+#index-overview-section {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.1rem, 2.4vw, 1.8rem) !important;
+}
+#index-overview-section::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0b6fa7, #39bce8 48%, #e9ad52);
+}
+#index-overview-section h2,
+#route-breakdown-section h2,
+#alerts-panel-section h2 {
+  color: #102c47 !important;
+  letter-spacing: -.035em;
+}
 #current-index-callout {
-  border-radius: 14px !important;
-  background: linear-gradient(145deg, #f8fbff, #eef5ff) !important;
-  border-color: #dce8fa !important;
+  min-width: 190px;
+  border: 1px solid #cce5f1 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(140deg, #eaf8fd, #f4fbff 62%, #fff9ed) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
 }
 #current-index-callout > div:first-child > div:last-child {
-  letter-spacing: -0.055em;
+  color: #0a4770 !important;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -.06em;
 }
-#index-line-chart-container { min-height: 260px; }
-#index-series-filters select {
-  min-height: 38px;
-  border-radius: 9px;
-  border-color: #dce4ef;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-#index-series-filters select:hover { border-color: #a9bfdf; }
-#index-series-filters select:focus {
-  outline: none;
-  border-color: #6b9bea;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-#index-window-controls button,
-#index-series-filters button {
-  min-height: 34px;
-  border-radius: 9px !important;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-#index-window-controls button:not(:disabled):hover,
-#index-series-filters button:hover { transform: translateY(-1px); }
-
-/* Consistent controls without overriding semantic/status colors */
-main button:not([disabled]),
-[role="dialog"] button:not([disabled]) {
-  transition-property: background-color, border-color, color, box-shadow, transform;
-  transition-duration: 150ms;
-}
-main button:disabled { cursor: not-allowed; }
-main input, main select, main textarea,
+#index-line-chart-container { min-height: 270px; }
+#index-series-filters select, main select, main input, main textarea,
 [role="dialog"] input, [role="dialog"] select, [role="dialog"] textarea {
-  border-radius: 9px;
+  min-height: 38px;
+  border: 1px solid #d3e0e9;
+  border-radius: 10px;
+  background-color: #fbfdff;
+  color: #294760;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
 }
-main input:focus, main select:focus, main textarea:focus,
+#index-series-filters select:hover, main select:hover, main input:hover { border-color: #9bc9df; }
+#index-series-filters select:focus, main select:focus, main input:focus, main textarea:focus,
 [role="dialog"] input:focus, [role="dialog"] select:focus, [role="dialog"] textarea:focus {
   outline: none;
-  border-color: #79a5ed;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #29a3d1;
+  box-shadow: 0 0 0 3px rgba(7,151,207,.13);
+}
+#index-window-controls button, #index-series-filters button {
+  min-height: 36px;
+  border-radius: 9px !important;
 }
 
-/* Tables and data-dense sections */
-main table { border-collapse: separate; border-spacing: 0; }
-main th { color: #52647d; font-weight: 700; letter-spacing: 0.035em; }
-main td, main th { border-color: #edf1f6; }
-main tbody tr { transition: background-color 130ms ease; }
-main tbody tr:hover { background-color: rgba(239, 246, 255, 0.65); }
-
-/* Dialogs */
-[role="dialog"] {
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+/* Route corridor cards */
+#route-breakdown-section { margin-top: 1.5rem !important; }
+#route-breakdown-section > div:first-of-type {
+  padding: 1.15rem 1.25rem !important;
+  border-radius: 18px !important;
 }
-[role="dialog"] > div {
-  border-color: #e3eaf3;
-  box-shadow: 0 24px 80px rgba(10, 25, 48, 0.22);
+#route-breakdown-section > div:first-of-type h2 { color: #102c47 !important; }
+#route-breakdown-section .grid > div {
+  border: 1px solid #dce7ef;
+  border-radius: 17px;
+  background: linear-gradient(155deg, #fff, #f8fbfd);
+  box-shadow: 0 7px 22px rgba(10,35,61,.055);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
-[role="dialog"] h2, [role="dialog"] h3 { letter-spacing: -0.025em; }
+#route-breakdown-section .grid > div:hover {
+  transform: translateY(-3px);
+  border-color: #acd6e8;
+  box-shadow: 0 15px 30px rgba(10,67,103,.1);
+}
+#route-breakdown-section button, #route-breakdown-section select,
+#alerts-panel-section button {
+  border-radius: 10px;
+}
+#route-breakdown-section [class*="h-1.5"][class*="rounded-full"],
+#route-breakdown-section [class*="h-2"][class*="rounded-full"] {
+  background-color: #e7eff5;
+}
 
-/* Reduced motion and compact mobile layout */
+/* Airline comparison and fleet matrix */
+main .grid > div.bg-white,
+main .grid > article.bg-white {
+  border: 1px solid #dce7ef !important;
+  border-radius: 17px !important;
+  box-shadow: 0 7px 22px rgba(10,35,61,.05) !important;
+}
+main table {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #294760;
+}
+main table thead th {
+  color: #41627d !important;
+  background: #edf5f9;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  font-size: 10px;
+  border-color: #dce7ef !important;
+}
+main table th, main table td { border-color: #e5edf3 !important; }
+main table tbody tr { transition: background .14s ease; }
+main table tbody tr:hover { background: #eef8fc !important; }
+
+/* Alerts — distinct warning treatment without hiding any alert detail */
+#alerts-panel-section { margin-top: 1.5rem !important; }
+#alerts-panel-section > div {
+  border-radius: 18px !important;
+  border: 1px solid #dce7ef !important;
+  background: #fff !important;
+  box-shadow: var(--shadow) !important;
+}
+#alerts-panel-section > div > div { border-radius: 12px; }
+
+/* Charts, legends and chart tooltips */
+.recharts-cartesian-grid line { stroke: #e4edf3 !important; }
+.recharts-text { fill: #6c8295; }
+.recharts-tooltip-wrapper { filter: drop-shadow(0 8px 18px rgba(7,23,43,.18)); }
+#current-index-callout + div { color: var(--muted); }
+
+/* Modal overlays — aviation operations workspaces */
+[role="dialog"], .fixed.inset-0.z-50 {
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+[role="dialog"] > div, .fixed.inset-0.z-50 > div {
+  border: 1px solid #d5e4ed !important;
+  border-radius: 20px !important;
+  background: linear-gradient(155deg, #fff, #f9fcfe) !important;
+  box-shadow: 0 28px 90px rgba(4,22,40,.3) !important;
+}
+[role="dialog"] h2, [role="dialog"] h3,
+.fixed.inset-0.z-50 h2, .fixed.inset-0.z-50 h3 {
+  color: #102c47 !important;
+  letter-spacing: -.03em;
+}
+[role="dialog"] .border-b, .fixed.inset-0.z-50 .border-b {
+  border-color: #e4edf3 !important;
+}
+[role="dialog"] .bg-slate-50, .fixed.inset-0.z-50 .bg-slate-50 {
+  background: #f1f7fa !important;
+}
+[role="dialog"] button, .fixed.inset-0.z-50 button { border-radius: 10px; }
+
+/* Preserve intentionally dark chart tooltip surfaces and their contrast. */
+.bg-slate-900, .bg-slate-950 {
+  background-color: #071a2e !important;
+}
+.bg-slate-900 .text-white, .bg-slate-950 .text-slate-200 { color: #f4fbff !important; }
+.bg-slate-900 .text-slate-300, .bg-slate-950 .text-slate-300 { color: #c4d8e6 !important; }
+.bg-slate-900 .text-slate-400, .bg-slate-950 .text-slate-400 { color: #8eabba !important; }
+
+/* Utility controls and touch-friendly affordances */
+main button:not([disabled]), [role="dialog"] button:not([disabled]) {
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: 160ms;
+}
+main button:not([disabled]):active, [role="dialog"] button:not([disabled]):active {
+  transform: translateY(1px);
+}
+main button:disabled { cursor: not-allowed; }
+a { text-underline-offset: 3px; }
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
+    animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: .01ms !important;
   }
 }
-@media (max-width: 640px) {
-  #apix-header > div { min-height: 66px; }
-  #navbar-left-logo img { height: 2.35rem; }
-  #navbar-right-actions { gap: 0.35rem; }
-  #navbar-right-actions button, #navbar-right-actions a {
-    min-height: 34px;
-    padding-inline: 0.55rem;
-  }
-  main { padding-top: 1rem !important; padding-inline: 0.75rem !important; }
-  #index-overview-section { padding: 1rem !important; }
-  #current-index-callout { align-self: stretch; justify-content: space-between; }
-  #index-line-chart-container { height: 250px; }
+
+/* Responsive dashboard — tablet */
+@media (min-width: 641px) and (max-width: 1024px) {
+  main { padding-inline: 1.15rem !important; }
+  #navbar-right-actions { gap: .35rem; }
+  #navbar-right-actions button, #navbar-right-actions a { padding-inline: .6rem; }
+  main > div.mb-6 { gap: .65rem; }
+  main > div.mb-6 > div:first-child { max-width: 100%; overflow-x: auto; }
+  #index-overview-section { padding: 1.15rem !important; }
 }
 
-
-/* Mobile-first refinements: layout only; preserve all existing controls and behavior. */
+/* Responsive dashboard — phones */
 @media (max-width: 640px) {
   html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
   body { font-size: 14px; }
 
-  /* Compact header: retain every action while reducing visual crowding. */
-  #apix-header { position: sticky; top: 0; z-index: 40; }
   #apix-header > div {
     min-height: 62px;
-    height: auto;
-    padding: 0.45rem 0.7rem;
-    gap: 0.45rem;
-    align-items: center;
+    padding: .4rem .65rem;
+    gap: .4rem;
   }
-  #navbar-left-logo { gap: 0.45rem; flex: 0 0 auto; }
-  #navbar-left-logo img { height: 2rem; max-width: 2.25rem; }
+  #navbar-left-logo { gap: .4rem; }
+  #navbar-left-logo img { height: 1.95rem; max-width: 2.2rem; }
   #navbar-left-logo span { font-size: 1.05rem; }
   #navbar-left-logo > div > span { font-size: 9px; }
   #navbar-right-actions {
     min-width: 0;
     flex: 1 1 auto;
     justify-content: flex-end;
-    gap: 0.25rem;
+    gap: .22rem;
     flex-wrap: nowrap;
   }
   #navbar-right-actions button, #navbar-right-actions a {
-    min-width: 34px;
+    min-width: 33px;
     min-height: 34px;
-    padding: 0.4rem 0.48rem;
+    padding: .35rem .42rem;
     justify-content: center;
-    gap: 0.3rem;
+    gap: .25rem;
     font-size: 10px;
     white-space: nowrap;
   }
-  #flight-compliance-btn span { display: none; }
-  #institutional-btn span { display: none; }
-  #docs-link span { display: none; }
+  #flight-compliance-btn span, #institutional-btn span, #docs-link span { display: none; }
   #navbar-right-actions svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-  /* Live ingestion status becomes a compact, readable banner. */
-  .min-h-screen > div[role="status"],
-  body > #root div[role="status"] {
-    width: calc(100% - 1.5rem);
-    margin: 0.65rem auto 0 !important;
-    padding: 0.65rem 0.75rem !important;
-    gap: 0.55rem !important;
+  #root > .min-h-screen > div[role="status"] {
+    width: calc(100% - 1.2rem);
+    margin-top: .65rem !important;
+    padding: .65rem .75rem !important;
+    gap: .55rem !important;
     border-radius: 12px !important;
   }
-  div[role="status"] p:first-child { font-size: 12px; }
-  div[role="status"] p:last-child { font-size: 11px; line-height: 1.45; }
+  #root > .min-h-screen > div[role="status"] p:first-child { font-size: 11px; }
+  #root > .min-h-screen > div[role="status"] p:last-child { font-size: 10px; line-height: 1.45; }
 
-  main {
-    width: 100%;
-    max-width: 100%;
-    padding: 0.85rem 0.7rem 2rem !important;
-  }
-
-  /* Navigation remains horizontally scrollable rather than wrapping into
-     tiny tabs; audit action occupies its own full-width row beneath it. */
+  main { width: 100%; max-width: 100%; padding: .8rem .65rem 2rem !important; }
   main > div.mb-6 {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.55rem;
-    margin-bottom: 1rem;
-    padding: 0.55rem;
-    border-radius: 15px;
+    gap: .5rem;
+    margin-bottom: .9rem;
+    padding: .5rem !important;
+    border-radius: 15px !important;
   }
   main > div.mb-6 > div:first-child {
     width: 100%;
@@ -270,100 +448,87 @@ main tbody tr:hover { background-color: rgba(239, 246, 255, 0.65); }
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 0.25rem;
-    gap: 0.25rem;
+    padding: .22rem;
+    gap: .22rem;
   }
   main > div.mb-6 > div:first-child::-webkit-scrollbar { display: none; }
   main > div.mb-6 > div:first-child button {
     flex: 0 0 auto;
-    min-height: 40px;
-    padding: 0.55rem 0.7rem;
-    font-size: 11px;
+    min-height: 39px;
+    padding: .5rem .65rem;
+    font-size: 10px;
   }
-  main > div.mb-6 > div:last-child {
-    width: 100%;
-    padding: 0.1rem 0.15rem;
-  }
+  main > div.mb-6 > div:last-child { width: 100%; padding: .1rem; }
   #open-flight-compliance-audit {
     width: 100%;
-    justify-content: center;
     min-height: 40px;
+    justify-content: center;
     font-size: 11px;
   }
 
-  /* Consistent compact spacing for dashboard sections and data cards. */
   main .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
-  main section, main article,
-  main [class*="rounded-xl"][class*="border"],
-  main [class*="rounded-2xl"][class*="border"] {
-    max-width: 100%;
-  }
-  #index-overview-section {
-    padding: 0.85rem !important;
-    border-radius: 15px !important;
-  }
-  #index-overview-section h2 { font-size: 1rem; line-height: 1.3; }
+  #index-overview-section { padding: .85rem !important; border-radius: 16px !important; }
+  #index-overview-section h2 { font-size: 1rem; line-height: 1.35; }
   #current-index-callout {
     width: 100%;
     min-width: 0;
-    padding: 0.75rem !important;
-    gap: 0.5rem;
+    align-self: stretch;
+    justify-content: space-between;
+    padding: .7rem !important;
+    gap: .45rem;
   }
   #current-index-callout > div:first-child > div:last-child {
-    font-size: clamp(1.45rem, 7vw, 2rem);
+    font-size: clamp(1.5rem, 7vw, 2rem);
   }
   #index-line-chart-container {
     width: 100%;
     min-width: 0;
-    min-height: 210px;
-    height: 230px;
+    min-height: 205px;
+    height: 225px;
     overflow: hidden;
   }
-  #index-series-filters { flex-wrap: wrap; gap: 0.45rem; }
-  #index-series-filters select { min-width: 0; max-width: 100%; }
+  #index-series-filters { flex-wrap: wrap; gap: .45rem; }
+  #index-series-filters label { flex: 1 1 42%; min-width: 0; }
+  #index-series-filters select { width: 100%; min-width: 0; max-width: 100%; }
   #index-window-controls { max-width: 100%; overflow-x: auto; }
+  #route-breakdown-section { margin-top: 1rem !important; }
+  #route-breakdown-section > div:first-of-type { padding: .85rem !important; }
+  #route-breakdown-section .grid { gap: .7rem; }
+  #alerts-panel-section { margin-top: 1rem !important; margin-bottom: 1.5rem !important; }
 
-  /* Keep dense datasets usable on narrow screens without crushing columns. */
-  main table { min-width: 560px; }
+  main table { min-width: 570px; }
   main [class*="overflow-x-auto"] {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  main th, main td { padding: 0.55rem 0.65rem; font-size: 11px; }
+  main th, main td { padding: .55rem .65rem; font-size: 10px; }
 
-  /* Dialogs fit the viewport and remain internally scrollable. */
-  [role="dialog"] {
-    padding: 0.65rem !important;
+  [role="dialog"], .fixed.inset-0.z-50 {
+    padding: .55rem !important;
     align-items: center;
     overflow-y: auto;
   }
-  [role="dialog"] > div {
+  [role="dialog"] > div, .fixed.inset-0.z-50 > div {
     width: 100% !important;
     max-width: 100% !important;
-    max-height: calc(100dvh - 1.3rem);
+    max-height: calc(100dvh - 1.1rem);
     overflow-y: auto;
+    padding: 1rem !important;
     border-radius: 16px !important;
   }
+  [role="dialog"] .grid, .fixed.inset-0.z-50 .grid { gap: .65rem; }
 }
 
 @media (max-width: 390px) {
-  #navbar-left-logo img { height: 1.8rem; max-width: 2rem; }
-  #navbar-left-logo span { font-size: 0.98rem; }
+  #navbar-left-logo img { height: 1.75rem; max-width: 1.9rem; }
+  #navbar-left-logo span { font-size: .98rem; }
   #navbar-right-actions button, #navbar-right-actions a {
-    min-width: 31px;
+    min-width: 30px;
     min-height: 32px;
-    padding: 0.35rem;
+    padding: .3rem;
   }
-  main { padding-inline: 0.55rem !important; }
-  #index-overview-section { padding: 0.7rem !important; }
-  main > div.mb-6 > div:first-child button { padding-inline: 0.55rem; }
-}
-
-@media (min-width: 641px) and (max-width: 900px) {
-  #navbar-right-actions { gap: 0.4rem; }
-  #navbar-right-actions button, #navbar-right-actions a { padding-inline: 0.55rem; }
-  main { padding-inline: 1rem !important; }
-  main > div.mb-6 { gap: 0.6rem; }
-  main > div.mb-6 > div:first-child { max-width: 100%; overflow-x: auto; }
+  main { padding-inline: .5rem !important; }
+  #index-overview-section { padding: .7rem !important; }
+  main > div.mb-6 > div:first-child button { padding-inline: .52rem; }
 }
