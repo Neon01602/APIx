@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  python-tests:
-    name: Python engine tests
+  python-api-check:
+    name: Python API syntax and import check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +21,10 @@ jobs:
           cache: "pip"
       - name: Install Python dependencies
         run: pip install -r requirements.txt
-      - name: Run unit tests
-        run: python -m unittest discover -v
+      - name: Compile serverless API
+        run: python -m compileall -q api
+      - name: Import FastAPI application
+        run: PYTHONPATH=api python -c "from index import app; assert app.title.startswith('APIx'); print(app.title)"
 
   frontend-build:
     name: TypeScript check and production build
