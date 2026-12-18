@@ -1,8 +1,10 @@
 /**
- * APIx — Real-Time Airfare Price Index Prototype
+ * APIx — Real-Time Airfare Price Index
  * SIH 2026 PS 26056
+ *
+ * UI shell reconstruction only. Existing data flows, API calls, feature modules,
+ * filters, charts, route selection and modal workflows are intentionally retained.
  */
-
 import React, { useState, useEffect } from "react";
 import { Header } from "./components/Header";
 import { IndexOverview } from "./components/IndexOverview";
@@ -16,9 +18,41 @@ import { ComplianceModal } from "./components/ComplianceModal";
 import { InstitutionalModal } from "./components/InstitutionalModal";
 import { FlightComplianceModal } from "./components/FlightComplianceModal";
 import { DailyIndexPoint, RouteSummary, ActiveAlert } from "./types";
-import { BarChart3, Grid3X3, TrendingUp, Plane, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  BarChart3,
+  Grid3X3,
+  TrendingUp,
+  Plane,
+  ShieldCheck,
+  Sparkles,
+  Activity,
+  ArrowUpRight,
+} from "lucide-react";
 
 type DashboardView = "overview" | "airlines" | "heatmap" | "elasticity";
+
+const VIEW_META = {
+  overview: {
+    eyebrow: "MARKET OVERVIEW",
+    title: "Airfare intelligence, at a glance.",
+    description: "Track the domestic airfare index, inspect live route corridors and monitor emerging price anomalies.",
+  },
+  airlines: {
+    eyebrow: "CARRIER INTELLIGENCE",
+    title: "Compare airline performance.",
+    description: "Explore carrier-level benchmarks, fleet signals and route coverage across the monitored network.",
+  },
+  heatmap: {
+    eyebrow: "CORRIDOR ANALYSIS",
+    title: "Read the fare landscape.",
+    description: "Compare route-level fare behaviour across advance-purchase windows and identify high-pressure corridors.",
+  },
+  elasticity: {
+    eyebrow: "BOOKING-WINDOW ANALYSIS",
+    title: "Understand price movement over time.",
+    description: "Inspect how fares evolve from early booking to departure and compare the shape of each route's curve.",
+  },
+} as const;
 
 export default function App() {
   const [activeView, setActiveView] = useState<DashboardView>("overview");
@@ -75,7 +109,7 @@ export default function App() {
     const triggerAutomaticScrape = async () => {
       const cooldownKey = "apix:last-auto-scrape-at";
       const lastAttempt = Number(window.sessionStorage.getItem(cooldownKey) || "0");
-      // React StrictMode can mount effects twice in development; this also prevents rapid refresh loops.
+      // Prevent StrictMode duplicate triggers and rapid refresh loops.
       if (Date.now() - lastAttempt < 60_000) return;
 
       window.sessionStorage.setItem(cooldownKey, String(Date.now()));
@@ -135,198 +169,156 @@ export default function App() {
     };
   }, []);
 
+  const view = VIEW_META[activeView];
+  const scrapeLabel =
+    scrapeStatus === "running" || scrapeStatus === "starting"
+      ? "Live collection in progress"
+      : scrapeStatus === "error"
+        ? "Live collection needs attention"
+        : "Live collection enabled";
+
+  const navItems = [
+    { id: "overview" as const, label: "Index & corridors", short: "Overview", icon: BarChart3 },
+    { id: "airlines" as const, label: "Airlines & fleet", short: "Airlines", icon: Plane },
+    { id: "heatmap" as const, label: "Route heatmap", short: "Heatmap", icon: Grid3X3 },
+    { id: "elasticity" as const, label: "Lead-time elasticity", short: "Elasticity", icon: TrendingUp },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans">
-      {/* 1. Header Bar with Top-Right Logo and Flight Compliance Badges */}
+    <div className="apix-app min-h-screen flex flex-col">
       <Header
         onOpenCompliance={() => setIsComplianceOpen(true)}
         onOpenInstitutional={() => setIsInstitutionalOpen(true)}
         onOpenFlightCompliance={() => setIsFlightComplianceOpen(true)}
       />
 
-      <div
-        role="status"
-        aria-live="polite"
-        className={`mx-auto mt-4 flex w-full max-w-7xl items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${scrapeStatus === "error" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-blue-100 bg-blue-50 text-blue-900"}`}
-      >
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${scrapeStatus === "running" || scrapeStatus === "starting" ? "animate-pulse bg-amber-500" : scrapeStatus === "error" ? "bg-amber-500" : "bg-emerald-500"}`} />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">
+      <div className="apix-status-wrap">
+        <div
+          role="status"
+          aria-live="polite"
+          className={`apix-status apix-status--${scrapeStatus}`}
+        >
+          <span className={`apix-status__indicator apix-status__indicator--${scrapeStatus}`} />
+          <div className="apix-status__copy">
+            <span className="apix-status__eyebrow">DATA PIPELINE</span>
+            <strong>{scrapeLabel}</strong>
+            <p>{scrapeMessage}</p>
+          </div>
+          <span className="apix-status__state">
+            <Activity size={15} />
             {scrapeStatus === "running" || scrapeStatus === "starting"
-              ? "Automatic live price ingestion"
+              ? "FETCHING"
               : scrapeStatus === "error"
-                ? "Live ingestion temporarily unavailable"
-                : "Automatic live ingestion enabled"}
-          </p>
-          <p className="mt-0.5 text-xs opacity-80">{scrapeMessage}</p>
+                ? "RETRY SCHEDULED"
+                : "AUTOMATED"}
+          </span>
         </div>
-        <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-wider sm:block">
-          {scrapeStatus === "running" || scrapeStatus === "starting" ? "Fetching" : scrapeStatus === "error" ? "Retry scheduled" : "Auto"}
-        </span>
       </div>
 
-      {/* Main Dashboard Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Navigation / View Switcher Tabs */}
-        <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl overflow-x-auto">
-            <button
-              id="view-tab-overview"
-              onClick={() => setActiveView("overview")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                activeView === "overview"
-                  ? "bg-white text-[#1f6feb] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <BarChart3 className="w-4 h-4" />
-              <span>Index & Corridors</span>
-            </button>
-
-            <button
-              id="view-tab-airlines"
-              onClick={() => setActiveView("airlines")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                activeView === "airlines"
-                  ? "bg-white text-[#1f6feb] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Plane className="w-4 h-4 text-[#1f6feb]" />
-              <span>Airlines & Fleet Matrix (6E, AI, QP, IX, SG, UK)</span>
-            </button>
-
-            <button
-              id="view-tab-heatmap"
-              onClick={() => setActiveView("heatmap")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                activeView === "heatmap"
-                  ? "bg-white text-[#1f6feb] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Grid3X3 className="w-4 h-4" />
-              <span>Route Heatmap</span>
-            </button>
-
-            <button
-              id="view-tab-elasticity"
-              onClick={() => setActiveView("elasticity")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                activeView === "elasticity"
-                  ? "bg-white text-[#1f6feb] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" />
-              <span>Lead-Time Elasticity</span>
-            </button>
+      <main className="apix-main">
+        <section className="apix-page-intro" aria-labelledby="apix-page-title">
+          <div className="apix-page-intro__copy">
+            <div className="apix-kicker">
+              <span className="apix-kicker__line" />
+              <span>{view.eyebrow}</span>
+              <Sparkles size={13} />
+            </div>
+            <h1 id="apix-page-title">{view.title}</h1>
+            <p>{view.description}</p>
           </div>
+          <div className="apix-network-summary" aria-label="Monitored network">
+            <div className="apix-network-summary__icon"><Plane size={19} /></div>
+            <div>
+              <strong>India domestic network</strong>
+              <span>10 monitored routes · 6 carriers</span>
+            </div>
+            <ArrowUpRight className="apix-network-summary__arrow" size={17} />
+          </div>
+        </section>
 
-          {/* Right Indicator and Flight Compliance Trigger */}
-          <div className="flex items-center gap-2 px-1">
+        <section className="apix-workspace" aria-label="Dashboard workspace">
+          <div className="apix-workspace__topline">
+            <div>
+              <span className="apix-section-label">WORKSPACE</span>
+              <span className="apix-workspace__hint">Choose an intelligence view</span>
+            </div>
             <button
               id="open-flight-compliance-audit"
               type="button"
               aria-haspopup="dialog"
               aria-expanded={isFlightComplianceOpen}
               onClick={() => setIsFlightComplianceOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors"
+              className="apix-audit-button"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <ShieldCheck size={16} />
               <span>CAR Sec-3 & Rule 135 Audit</span>
             </button>
-
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium pl-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              10 Routes · 6 Carriers
-            </span>
           </div>
-        </div>
+
+          <nav className="apix-view-nav" aria-label="Dashboard views">
+            {navItems.map(({ id, label, short, icon: Icon }) => (
+              <button
+                key={id}
+                id={`view-tab-${id}`}
+                type="button"
+                aria-current={activeView === id ? "page" : undefined}
+                onClick={() => setActiveView(id)}
+                className={`apix-view-tab ${activeView === id ? "is-active" : ""}`}
+              >
+                <span className="apix-view-tab__icon"><Icon size={17} /></span>
+                <span className="apix-view-tab__label">{label}</span>
+                <span className="apix-view-tab__short">{short}</span>
+              </button>
+            ))}
+          </nav>
+        </section>
 
         {loading ? (
-          <div className="flex items-center justify-center py-24 text-slate-500 text-sm">
-            <div className="animate-pulse flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full border-2 border-[#1f6feb] border-t-transparent animate-spin"></div>
-              <span>Loading APIx Airfare Index & Route Data...</span>
-            </div>
+          <div className="apix-loading" role="status" aria-live="polite">
+            <div className="apix-loading__mark"><Plane size={23} /></div>
+            <span className="apix-loading__title">Preparing the intelligence workspace</span>
+            <span className="apix-loading__detail">Loading index, route and alert data…</span>
           </div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm">
-            {error}
+          <div className="apix-error" role="alert">
+            <div className="apix-error__icon"><Activity size={18} /></div>
+            <div>
+              <strong>Dashboard data could not be loaded</strong>
+              <p>{error}</p>
+            </div>
           </div>
         ) : (
-          <div>
-            {/* View 1: Overview (Index Chart, 10 Route Cards, Alerts) */}
+          <div className="apix-view-content" key={activeView}>
             {activeView === "overview" && (
-              <div className="space-y-8 animate-in fade-in duration-200">
+              <div className="apix-overview-stack">
                 <IndexOverview initialData={dailyIndex} />
-                <RouteBreakdown
-                  routes={routes}
-                  onSelectRoute={(route) => setSelectedRoute(route)}
-                />
+                <RouteBreakdown routes={routes} onSelectRoute={(route) => setSelectedRoute(route)} />
                 <AlertsPanel alerts={alerts} />
               </div>
             )}
 
-            {/* View 2: Airline Carriers & Fleet Benchmark Matrix */}
             {activeView === "airlines" && (
-              <div className="animate-in fade-in duration-200">
-                <AirlineComparison
-                  routes={routes}
-                  onSelectRoute={(route) => setSelectedRoute(route)}
-                />
-              </div>
+              <AirlineComparison routes={routes} onSelectRoute={(route) => setSelectedRoute(route)} />
             )}
 
-            {/* View 3: Route-Level Fare Heatmap (Route × Advance-Purchase Window) */}
             {activeView === "heatmap" && (
-              <div className="animate-in fade-in duration-200">
-                <RouteHeatmap
-                  routes={routes}
-                  onSelectRoute={(route) => setSelectedRoute(route)}
-                />
-              </div>
+              <RouteHeatmap routes={routes} onSelectRoute={(route) => setSelectedRoute(route)} />
             )}
 
-            {/* View 4: Lead-Time Fare Elasticity Curve (T+45 to T+1) */}
             {activeView === "elasticity" && (
-              <div className="animate-in fade-in duration-200">
-                <LeadTimeElasticity
-                  routes={routes}
-                  onSelectRoute={(route) => setSelectedRoute(route)}
-                />
-              </div>
+              <LeadTimeElasticity routes={routes} onSelectRoute={(route) => setSelectedRoute(route)} />
             )}
           </div>
         )}
       </main>
 
-      {/* Modal for Route Fare Inspection, 2-Component Breakdown & Forecasting */}
       {selectedRoute && (
-        <RouteDetailModal
-          route={selectedRoute}
-          onClose={() => setSelectedRoute(null)}
-        />
+        <RouteDetailModal route={selectedRoute} onClose={() => setSelectedRoute(null)} />
       )}
 
-      {/* Modal for Source Robots.txt & Compliance Audit */}
-      <ComplianceModal
-        isOpen={isComplianceOpen}
-        onClose={() => setIsComplianceOpen(false)}
-      />
-
-      {/* Modal for Institutional NSO/RBI Access Tier */}
-      <InstitutionalModal
-        isOpen={isInstitutionalOpen}
-        onClose={() => setIsInstitutionalOpen(false)}
-      />
-
-      {/* Modal for DGCA Flight Regulatory & Rule 135 Compliance */}
-      <FlightComplianceModal
-        isOpen={isFlightComplianceOpen}
-        onClose={() => setIsFlightComplianceOpen(false)}
-      />
+      <ComplianceModal isOpen={isComplianceOpen} onClose={() => setIsComplianceOpen(false)} />
+      <InstitutionalModal isOpen={isInstitutionalOpen} onClose={() => setIsInstitutionalOpen(false)} />
+      <FlightComplianceModal isOpen={isFlightComplianceOpen} onClose={() => setIsFlightComplianceOpen(false)} />
     </div>
   );
 }
