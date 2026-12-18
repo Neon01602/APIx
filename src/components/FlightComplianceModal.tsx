@@ -4,7 +4,7 @@
  * Evaluates CAR Section 3 Series M Part IV, Aircraft Rule 135, and Unbundled Pricing Standards.
  */
 
-import React from "react";
+import React, { useEffect } from "react";
 import { X, ShieldCheck, CheckCircle, Scale, AlertTriangle, FileCheck, Building2, Plane } from "lucide-react";
 import { DGCA_COMPLIANCE_AUDIT, AERODROMES_REGISTRY } from "../data/airlines";
 
@@ -17,11 +17,17 @@ export const FlightComplianceModal: React.FC<FlightComplianceModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full p-6 relative animate-in fade-in zoom-in-95 duration-150 max-h-[92vh] flex flex-col">
+    <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+      <div role="dialog" aria-modal="true" aria-labelledby="flight-compliance-title" className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full p-6 relative animate-in fade-in zoom-in-95 duration-150 max-h-[92vh] flex flex-col">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -37,7 +43,7 @@ export const FlightComplianceModal: React.FC<FlightComplianceModalProps> = ({
               <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
                 <ShieldCheck className="w-5 h-5" />
               </span>
-              <h3 className="text-lg font-bold text-slate-900">
+              <h3 id="flight-compliance-title" className="text-lg font-bold text-slate-900">
                 DGCA & MoCA Flight Regulatory Compliance Audit
               </h3>
             </div>

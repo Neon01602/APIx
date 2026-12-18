@@ -352,59 +352,67 @@ class APIxEngine:
         return monthly_series
 
     def get_route_analysis(self, origin: str, dest: str) -> Optional[Dict[str, Any]]:
-        """Get fare history, surge anomaly flags, cost breakdown, and trend indicator for a route."""
+        """Use a same-window, prior-seven-observation baseline for surge detection."""
         route = get_route_key(origin, dest)
         if route not in self.route_history:
             return None
-
         history = self.route_history[route]
-        
-        # Aggregate primary observation history (one per date for rolling average and trend)
-        unique_date_fares = {}
+        daily_window_fares: Dict[int, Dict[str, float]] = {}
         for item in history:
-            d = item["date"]
-            if d not in unique_date_fares or item.get("advance_days") == 15:
-                unique_date_fares[d] = item["fare"]
-
-        sorted_date_keys = sorted(unique_date_fares.keys())
-        fares_list = [unique_date_fares[k] for k in sorted_date_keys]
-        trend = calculate_trend_indicator(fares_list)
-
+            window = int(item.get("advance_days", 15))
+            daily_window_fares.setdefault(window, {})[item["date"]] = float(item["fare"])
+        anomaly_by_observation: Dict[Tuple[str, int], Dict[str, Any]] = {}
+        for window, date_fares in daily_window_fares.items():
+            prior_fares: List[float] = []
+            for observation_date in sorted(date_fares):
+                fare = date_fares[observation_date]
+                baseline_values = prior_fares[-7:]
+                rolling_avg = sum(baseline_values) / len(baseline_values) if baseline_values else 0.0
+                is_anomaly, pct_above = calculate_surge_anomaly(fare, rolling_avg, threshold_pct=15.0)
+                if len(baseline_values) < 3:
+                    is_anomaly = False
+                anomaly_by_observation[(observation_date, window)] = {
+                    "rolling_avg": round(rolling_avg, 2), "is_anomaly": is_anomaly,
+                    "deviation_pct": pct_above if rolling_avg > 0 else 0.0,
+                    "baseline_observations": len(baseline_values),
+                }
+                prior_fares.append(fare)
         enriched_history = []
-        running_fares: List[float] = []
-
         for item in history:
-            running_fares.append(item["fare"])
-            rolling_avg = sum(running_fares) / len(running_fares)
-            is_anomaly, pct_above = calculate_surge_anomaly(item["fare"], rolling_avg, threshold_pct=15.0)
-
+            window = int(item.get("advance_days", 15))
+            stats = anomaly_by_observation.get((item["date"], window), {})
             enriched_history.append({
-                "date": item["date"],
-                "fare": item["fare"],
-                "base_fare": item.get("base_fare"),
-                "taxes_fees": item.get("taxes_fees"),
-                "rolling_avg": round(rolling_avg, 2),
-                "is_anomaly": is_anomaly,
-                "deviation_pct": pct_above,
-                "advance_days": item.get("advance_days", 15),
-                "status": item.get("status", "CONFIRMED")
+                "date": item["date"], "fare": item["fare"],
+                "base_fare": item.get("base_fare"), "taxes_fees": item.get("taxes_fees"),
+                "rolling_avg": stats.get("rolling_avg", 0.0),
+                "is_anomaly": stats.get("is_anomaly", False),
+                "deviation_pct": stats.get("deviation_pct", 0.0),
+                "baseline_observations": stats.get("baseline_observations", 0),
+                "advance_days": window, "status": item.get("status", "CONFIRMED"),
             })
-
-        latest_entry = enriched_history[-1] if enriched_history else None
-
+        sorted_dates = sorted({item["date"] for item in history})
+        primary_fares = []
+        for observation_date in sorted_dates:
+            day_entries = [item for item in history if item["date"] == observation_date]
+            primary = next((item for item in day_entries if item.get("advance_days") == 15), None)
+            primary = primary or next((item for item in day_entries if item.get("advance_days") == 1), None)
+            primary = primary or day_entries[-1]
+            primary_fares.append(float(primary["fare"]))
+        trend = calculate_trend_indicator(primary_fares)
+        latest_date = sorted_dates[-1] if sorted_dates else None
+        latest_entries = [item for item in enriched_history if item["date"] == latest_date]
+        latest_entry = next((item for item in latest_entries if item["advance_days"] == 1), None)
+        latest_entry = latest_entry or next((item for item in latest_entries if item["advance_days"] == 15), None)
+        latest_entry = latest_entry or (latest_entries[-1] if latest_entries else None)
         return {
-            "origin": origin.upper(),
-            "destination": dest.upper(),
-            "route": route,
+            "origin": origin.upper(), "destination": dest.upper(), "route": route,
             "raw_dgca_weight": DGCA_RAW_WEIGHTS.get(route, 0.0),
             "normalized_weight": round(NORMALIZED_WEIGHTS.get(route, 0.0), 4),
-            "trend": trend,
-            "latest_fare": latest_entry["fare"] if latest_entry else 0.0,
+            "trend": trend, "latest_fare": latest_entry["fare"] if latest_entry else 0.0,
             "is_current_anomaly": latest_entry["is_anomaly"] if latest_entry else False,
             "deviation_pct": latest_entry["deviation_pct"] if latest_entry else 0.0,
             "history": enriched_history,
         }
-
     def get_route_forecast(self, origin: str, dest: str) -> Optional[Dict[str, Any]]:
         """
         Lightweight Statistical Forecasting for a route:
@@ -456,21 +464,25 @@ class APIxEngine:
         return summaries
 
     def get_active_alerts(self) -> List[Dict[str, Any]]:
-        """Return any route currently flagged is_anomaly=true."""
+        """Return active anomalies using the latest primary T+1/T+15 observation."""
         alerts = []
         for route in DGCA_RAW_WEIGHTS:
             origin, dest = route.split("-")
             analysis = self.get_route_analysis(origin, dest)
-            if analysis and analysis["is_current_anomaly"]:
-                history = analysis["history"]
-                rolling_avg = history[-1]["rolling_avg"] if history else 0.0
-                alerts.append({
-                    "route": route,
-                    "origin": origin,
-                    "destination": dest,
-                    "latest_fare": analysis["latest_fare"],
-                    "rolling_avg": rolling_avg,
-                    "pct_above_average": analysis["deviation_pct"],
-                    "message": f"{analysis['deviation_pct']}% above average"
-                })
+            if not analysis or not analysis["is_current_anomaly"]:
+                continue
+            history = analysis["history"]
+            latest_date = max((item["date"] for item in history), default=None)
+            latest_entries = [item for item in history if item["date"] == latest_date]
+            primary = next((item for item in latest_entries if item["advance_days"] == 1), None)
+            primary = primary or next((item for item in latest_entries if item["advance_days"] == 15), None)
+            primary = primary or (latest_entries[-1] if latest_entries else None)
+            if not primary:
+                continue
+            alerts.append({
+                "route": route, "origin": origin, "destination": dest,
+                "latest_fare": analysis["latest_fare"], "rolling_avg": primary["rolling_avg"],
+                "pct_above_average": analysis["deviation_pct"],
+                "message": f"{analysis['deviation_pct']}% above the prior 7-observation average",
+            })
         return alerts

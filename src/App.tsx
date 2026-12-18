@@ -226,6 +226,10 @@ export default function App() {
           {/* Right Indicator and Flight Compliance Trigger */}
           <div className="flex items-center gap-2 px-1">
             <button
+              id="open-flight-compliance-audit"
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={isFlightComplianceOpen}
               onClick={() => setIsFlightComplianceOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors"
             >

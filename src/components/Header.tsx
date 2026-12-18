@@ -43,6 +43,8 @@ export const Header: React.FC<HeaderProps> = ({
           {onOpenFlightCompliance && (
             <button
               id="flight-compliance-btn"
+              type="button"
+              aria-haspopup="dialog"
               onClick={onOpenFlightCompliance}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
               title="View DGCA CAR Section 3 & Rule 135 Flight Tariff Compliance Audit"

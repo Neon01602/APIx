@@ -45,17 +45,17 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({ route, onClo
   const [loadingForecast, setLoadingForecast] = useState<boolean>(false);
 
   useEffect(() => {
-    if (route) {
-      setLoadingForecast(true);
-      fetch(`/api/forecast/${route.origin}/${route.destination}`)
-        .then((res) => res.json())
-        .then((data) => {
-          setForecast(data);
-          setLoadingForecast(false);
-        })
-        .catch(() => setLoadingForecast(false));
-    }
-  }, [route]);
+    if (!route) { setForecast(null); return; }
+    const controller = new AbortController();
+    setForecast(null);
+    setLoadingForecast(true);
+    fetch(`/api/forecast/${route.origin}/${route.destination}`, { signal: controller.signal })
+      .then((res) => { if (!res.ok) throw new Error(`Forecast request failed: ${res.status}`); return res.json(); })
+      .then((data) => { if (!controller.signal.aborted) setForecast(data); })
+      .catch((error) => { if (error.name !== "AbortError") console.error("Route forecast failed:", error); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingForecast(false); });
+    return () => controller.abort();
+  }, [route?.origin, route?.destination]);
 
   if (!route) return null;
 
@@ -68,7 +68,11 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({ route, onClo
   const destAero = AERODROMES_REGISTRY[route.destination];
 
   // Real 2-component fare decomposition from history
-  const latestItem = route.history.length > 0 ? route.history[route.history.length - 1] : null;
+  const latestObservationDate = route.history.reduce((latest, item) => item.date > latest ? item.date : latest, "");
+  const latestDateEntries = route.history.filter((item) => item.date === latestObservationDate);
+  const latestItem = latestDateEntries.find((item) => item.advance_days === 1) ||
+    latestDateEntries.find((item) => item.advance_days === 15) ||
+    latestDateEntries[latestDateEntries.length - 1] || null;
   const latestFare = route.latest_fare || latestItem?.fare || 0;
   const latestBaseFare = latestItem?.base_fare ?? Math.round(latestFare * 0.78);
   const latestTaxesFees = latestItem?.taxes_fees ?? Math.round(latestFare - latestBaseFare);
@@ -147,7 +151,7 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({ route, onClo
           <div>
             <div className="text-[11px] text-slate-400 font-medium uppercase">Rolling Avg</div>
             <div className="text-xl font-bold text-slate-700">
-              ₹{route.history.length > 0 ? Math.round(route.history[route.history.length - 1].rolling_avg).toLocaleString("en-IN") : "—"}
+              ₹{latestItem && latestItem.rolling_avg > 0 ? Math.round(latestItem.rolling_avg).toLocaleString("en-IN") : "—"}
             </div>
           </div>
           <div className="border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-3">
