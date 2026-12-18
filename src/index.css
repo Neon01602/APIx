@@ -60,7 +60,7 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 
 /* Dashboard shell and live-ingestion status */
 main { padding-top: 1.75rem !important; padding-bottom: 3rem !important; }
-main > div[role="status"] {
+.min-h-screen > div[role="status"] {
   border-radius: 14px !important;
   box-shadow: var(--apix-shadow) !important;
   background: rgba(255, 255, 255, 0.86) !important;
@@ -95,7 +95,7 @@ main [class*="rounded-xl"][class*="border"],
 main [class*="rounded-2xl"][class*="border"] {
   border-color: var(--apix-border);
 }
-# index-overview-section { scroll-margin-top: 6rem; }
+#index-overview-section { scroll-margin-top: 6rem; }
 #index-overview-section,
 main section.bg-white,
 main div.bg-white[class*="rounded"] {
